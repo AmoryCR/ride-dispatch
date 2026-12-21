@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dispatch26 — operations</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="dot"></span>Dispatch26 Ops</div>
+    <div class="sub">Protected by Cloudflare Access · region <b id="o-region">–</b> · version <b id="o-version">–</b></div>
+    <a class="link" href="/">Rider app</a>
+  </header>
+
+  <main class="grid">
+    <section class="card wide">
+      <h2>Live platform</h2>
+      <div class="stats">
+        <div class="stat"><div class="n" id="s-available">–</div><div class="l">Drivers available</div></div>
+        <div class="stat"><div class="n" id="s-ontrip">–</div><div class="l">Drivers on trip</div></div>
+        <div class="stat"><div class="n" id="s-trips">–</div><div class="l">Trips (24 h)</div></div>
+        <div class="stat"><div class="n" id="s-paid">–</div><div class="l">Paid trips</div></div>
+        <div class="stat"><div class="n" id="s-revenue">–</div><div class="l">Revenue (EGP)</div></div>
+        <div class="stat"><div class="n" id="s-queue">–</div><div class="l">Payments waiting</div></div>
+        <div class="stat"><div class="n" id="s-dead">–</div><div class="l">Dead-letter jobs</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Map API circuit breaker</h2>
+      <div class="facts">
+        <span>State <b id="b-state">–</b></span>
+        <span>Calls <b id="b-calls">–</b></span>
+        <span>Failures <b id="b-failures">–</b></span>
+        <span>Fallbacks <b id="b-fallbacks">–</b></span>
+      </div>
+      <div class="row">
+        <button id="btn-fail" class="ghost">Simulate map outage</button>
+        <button id="btn-heal">Restore map API</button>
+      </div>
+      <p id="o-msg" class="msg" role="status"></p>
+    </section>
+
+    <section class="card wide">
+      <h2>Latency by route</h2>
+      <table>
+        <thead><tr><th>Route</th><th class="num">Count</th><th class="num">p50 ms</th><th class="num">p95 ms</th></tr></thead>
+        <tbody id="l-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/ops.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+name: CI/CD
+
+# Runs on every push to main (this includes merged Pull Requests) and on every
+# Pull Request. Pull Requests only run the tests; a deploy happens only after
+# the code lands on main and the tests pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test (unit + smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Unit tests
+        working-directory: server
+        run: |
+          npm ci
+          npm test
+
+      - name: Build images and start the full stack
+        run: docker compose up -d --build --wait --wait-timeout 180
+
+      - name: Smoke test (client -> server -> Redis/Postgres -> worker)
+        run: bash ./scripts/smoke.sh http://localhost:8080
+
+      - name: Container logs (only when something failed)
+        if: failure()
+        run: docker compose logs --no-color --tail 80
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  deploy:
+    name: Deploy to AWS
+    needs: test
+    # Skipped until the deploy role exists (Step 3 of the guide).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      id-token: write   # lets the job get a short-lived OIDC token
+      contents: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+
+      # No access keys are stored in GitHub: the job assumes an IAM role
+      # through OpenID Connect and gets temporary credentials.
+      - name: Assume the AWS deploy role (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-session-name: github-${{ github.run_id }}
+
+      - name: Build, push, deploy and smoke test
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+        run: bash ./deploy/release.sh "${GITHUB_SHA::7}"

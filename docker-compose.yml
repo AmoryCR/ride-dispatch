@@ -1,0 +1,56 @@
+# Whole stack on one machine: used on your laptop and by the CI smoke test.
+# On AWS the same images run on separate EC2 instances (see deploy/remote-deploy.sh).
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ride
+      POSTGRES_DB: ride
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ride -d ride"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: ./server
+    environment: &server-env
+      REDIS_URL: redis://redis:6379
+      DB_HOST: db
+      DB_USER: ride
+      DB_NAME: ride
+      DB_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+      APP_REGION: local
+      APP_VERSION: ${APP_VERSION:-dev}
+      SIM_DRIVERS: "25"
+    depends_on:
+      redis: { condition: service_healthy }
+      db: { condition: service_healthy }
+
+  worker:
+    build: ./server
+    command: ["node", "src/worker.js"]
+    environment: *server-env
+    healthcheck:
+      disable: true
+    depends_on:
+      redis: { condition: service_healthy }
+      db: { condition: service_healthy }
+
+  client:
+    build: ./client
+    environment:
+      API_UPSTREAM: server:3000
+    ports:
+      - "8080:80"
+    depends_on:
+      server: { condition: service_healthy }
