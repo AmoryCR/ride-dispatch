@@ -2,7 +2,7 @@
 const BASE_EGP = 15;
 const PER_KM_EGP = 6;
 const PER_MIN_EGP = 1;
-const MIN_FARE_EGP = 25;
+const MIN_FARE_EGP = 5;
 const MAX_SURGE = 3;
 
 // ~2 km grid cell used as the surge zone.
